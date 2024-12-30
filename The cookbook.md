@@ -186,11 +186,11 @@ import io.github.suppierk.inject.Injector;
 public class ReplaceDependency {
     static class Configuration {
         private final String value;
-        
+
         Configuration(String value) {
             this.value = value;
         }
-        
+
         public String value() {
             return value;
         }
@@ -203,7 +203,7 @@ public class ReplaceDependency {
             return new Configuration("PRODUCTION");
         }
     }
-    
+
     // Can be also a Singleton
     static class TestConfiguration extends ProductionConfiguration {
         // Overriding is:
@@ -238,7 +238,7 @@ public class ReplaceDependency {
 
         // This line will print PRODUCTION
         injector.get(Consumer.class).run();
-        
+
         final Injector testInjector = injector.copy()
                 // You can replace a class only for its descendant
                 // You cannot replace a class to a completely different class
@@ -257,7 +257,9 @@ public class ReplaceDependency {
 ```java
 import jakarta.inject.Inject;
 import jakarta.inject.Provider;
+
 import java.util.function.Supplier;
+
 import io.github.suppierk.inject.Injector;
 
 public class CycleResolution {
@@ -309,4 +311,130 @@ public class CycleResolution {
         System.out.println(injector.get(World.class).getComplete());
     }
 }
+```
+
+# Inspect dependencies
+
+`Injector` `toString()` method was created to represent its dependencies as a YAML structure—you can redirect its output
+to your logger or just do `System.out.println`!
+
+Every YAML object can be viewed as a composition of two parts:
+
+1. Everything before `instance` key describes the dependency itself-its type and `@Qualifier` annotations.
+2. `instance` key and its content defines whether the dependency is a singleton or not and its requirements to other
+   dependencies:
+    - **NOTE**: `instance` can have either `constructor` or `method` key - this denotes the source of the instance,
+      either constructor invocation or method invocation of another object. The absence of this field means that the
+      dependency is an already created object.
+
+Given:
+
+```java
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+import io.github.suppierk.inject.Provides;
+import io.github.suppierk.inject.Injector;
+
+public class ToStringShowcase {
+    @Singleton
+    static class Value {
+        private final long time;
+
+        Value() {
+            this.time = System.nanoTime();
+        }
+
+        public long time() {
+            return time;
+        }
+    }
+
+    static class ValueProvider {
+        @Provides
+        @Named("alternative")
+        Value alternative() {
+            return new Value();
+        }
+    }
+
+    static class Consumer implements Runnable {
+        private final Value value;
+        private final Value alternative;
+        private final Long time;
+
+        @Inject
+        public Consumer(Value value, @Named("alternative") Value alternative, Long time) {
+            this.value = value;
+            this.alternative = alternative;
+            this.time = time;
+        }
+
+        @Override
+        public void run() {
+            System.out.println(value.time());
+        }
+    }
+
+    public static void main(String[] args) {
+        final Long time = System.nanoTime();
+
+        final Injector injector = Injector.injector()
+                .add(Value.class)
+                .add(ValueProvider.class)
+                .add(time)
+                .add(Consumer.class)
+                .build();
+
+        // Will produce YAML output described below
+        System.out.println(injector);
+    }
+}
+```
+
+the output (roughly) will be:
+
+```yaml
+injector:
+   - type: java.lang.Long
+     annotations: [ ]
+     instance:
+        singleton: true
+
+   - type: ToStringShowcase$ValueProvider
+     annotations: [ ]
+     instance:
+        singleton: false
+        constructor: [ ]
+        fields: [ ]
+
+   - type: ToStringShowcase$Value
+     annotations: [ ]
+     instance:
+        singleton: true
+        constructor: [ ]
+        fields: [ ]
+
+   - type: ToStringShowcase$Value
+     annotations:
+        - '@jakarta.inject.Named(value="alternative")'
+     instance:
+        singleton: true
+        method: ToStringShowcase$ValueProvider.alternative
+        parameters: [ ]
+        fields: [ ]
+
+   - type: ToStringShowcase$Consumer
+     annotations: [ ]
+     instance:
+        singleton: false
+        constructor:
+           - type: ToStringShowcase$Value
+             annotations: [ ]
+           - type: ToStringShowcase$Value
+             annotations:
+                - '@jakarta.inject.Named(value="alternative")'
+           - type: java.lang.Long
+             annotations: [ ]
+        fields: [ ]
 ```
