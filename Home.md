@@ -25,7 +25,7 @@ Runtime.getRuntime().addShutdownHook(new Thread(injector::close));
 
 # Motivation
 
-Have a small, lightweight library which leverages existing standards to wire the code together.
+Have a small, lightweight library which leverages existing standards to wire the code together and can be embeddable either into your existing application as a library, as a part of your platforms library with approved safe-to-use dependencies or a part of your template microservice repository.
 
 ## Why not
 
