@@ -32,10 +32,11 @@ class DependencyFallbackTest {
         public Consumer(Injector injector) {
             this.value = injector
                     // Search API will return a Key to locate the dependency in the Injector
+                    // Depending on the use case you might want to store the Key for later use
                     .findOne(Value.class)
                     // You will need to call Injector.get using the Key you got
                     .map(injector::get)
-                    // Or provide an alternative
+                    // And then handle the Optional the way you need, like providing a fallback
                     .orElse(new Value());
         }
 
@@ -50,7 +51,7 @@ class DependencyFallbackTest {
                 .add(Consumer.class)
                 .build();
 
-        // Thanks to the fallback, you will be able to get the result
+        // Thanks to the fallback behavior, you will be able to get the result
         System.out.println(injector.get(Consumer.class).get());
     }
 }
@@ -103,8 +104,8 @@ class PredicatesExample {
 
 Specifies how to match specific annotation, where the only part that needs explaining is `like` VS `exactly`:
 
-- `like` means "match if SOME annotation properties match with ALL values specified"
-- `exactly` means "match if ALL annotation properties match with ALL values specified"
+- `like` means "_match if **SOME** annotation properties match with **ALL** values specified_"
+- `exactly` means "_match if **ALL** annotation properties match with **ALL** values specified_"
 
 Let's take a look at the example:
 
