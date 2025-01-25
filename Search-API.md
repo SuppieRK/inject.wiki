@@ -126,10 +126,9 @@ class AnnotationPredicateExample {
         long number() default 1L;
     }
 
+    // And a class which uses the qualifier
     @TestQualifier(value = "testValue", number = 100L)
-    static class TestClass {
-
-    }
+    static class TestClass {}
 
     public static void main(String[] args) {
         // This predicate WILL match TestClass, because TestClass' TestQualifier has "value = testValue"
