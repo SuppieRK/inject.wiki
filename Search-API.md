@@ -83,15 +83,17 @@ class PredicatesExample {
     public static void main(String[] args) {
         // AnnotationPredicate specifies matching criteria for a specific single annotation
         AnnotationPredicate annotationPredicate = AnnotationPredicate.annotationPredicate()
-                .like(Named.class)
-                .with("value", "predicateTest")
+                .like(Named.class).with("value", "predicateTest")
                 .build();
 
         // KeyAnnotationsPredicate specifies matching criteria for a dependency
         KeyAnnotationsPredicate.keyAnnotationPredicate()
-                .anyMatch() // Similar to Stream API, also has allMatch() and noneMatch()
-                .having(matcher -> matcher.exactly(Named.class).with("value", "name")) // Adds AnnotationPredicate fluently
-                .having(annotationPredicate) // Adds AnnotationPredicate from a variable
+                // Similar to Stream API, also has allMatch() and noneMatch()
+                .anyMatch()
+                // Adds AnnotationPredicate fluently
+                .having(matcher -> matcher.exactly(Named.class).with("value", "name"))
+                // Adds AnnotationPredicate from a variable
+                .having(annotationPredicate)
                 .build();
     }
 }
