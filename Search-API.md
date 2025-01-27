@@ -88,7 +88,7 @@ class PredicatesExample {
                 .build();
 
         // KeyAnnotationsPredicate specifies matching criteria for a dependency
-        KeyAnnotationsPredicate.keyAnnotationPredicate()
+        final var predicate = KeyAnnotationsPredicate.keyAnnotationPredicate()
                 // Similar to Stream API, also has allMatch() and noneMatch()
                 .anyMatch()
                 // Adds AnnotationPredicate fluently
@@ -96,6 +96,13 @@ class PredicatesExample {
                 // Adds AnnotationPredicate from a variable
                 .having(annotationPredicate)
                 .build();
+
+        // Then you can use these predicates with Injector Search API
+        // Unlike KeyAnnotationsPredicate.having() Injector does not offer fluent style
+        // This has been done on purpose to allow users store these predicates as they see fit
+        Injector.injector().build()
+                .findOne(String.class, predicate)
+                .orElseThrow();
     }
 }
 ```
