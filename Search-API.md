@@ -84,7 +84,7 @@ class PredicatesExample {
     public static void main(String[] args) {
         // AnnotationPredicate specifies matching criteria for a specific single annotation
         AnnotationPredicate annotationPredicate = AnnotationPredicate.annotationPredicate()
-                .like(Named.class).with("value", "predicateTest")
+                .match(Named.class).where(named -> named.value().equals("predicateTest"))
                 .build();
 
         // KeyAnnotationsPredicate specifies matching criteria for a dependency
@@ -92,14 +92,14 @@ class PredicatesExample {
                 // Similar to Stream API, also has allMatch() and noneMatch()
                 .anyMatch()
                 // Adds AnnotationPredicate fluently
-                .having(matcher -> matcher.exactly(Named.class).with("value", "name"))
+                .having(matcher -> matcher.match(Named.class).where(named -> named.value().equals("predicateTest")))
                 // Adds AnnotationPredicate from a variable
                 .having(annotationPredicate)
                 .build();
 
         // Then you can use these predicates with Injector Search API
         // Unlike KeyAnnotationsPredicate.having() Injector does not offer fluent style
-        // This has been done on purpose to allow users store these predicates as they see fit
+        // This has been done on purpose to allow users to store these predicates as they see fit
         Injector.injector().build()
                 .findOne(String.class, predicate)
                 .orElseThrow();
@@ -109,10 +109,7 @@ class PredicatesExample {
 
 ## `AnnotationPredicate`
 
-Specifies how to match specific annotation, where the only part that needs explaining is `like` VS `exactly`:
-
-- `like` means "_match if **SOME** annotation properties match with **ALL** values specified_"
-- `exactly` means "_match if **ALL** annotation properties match with **ALL** values specified_"
+Specify how to match specific annotation.
 
 Let's take a look at the example:
 
@@ -139,24 +136,33 @@ class AnnotationPredicateExample {
     static class TestClass {}
 
     public static void main(String[] args) {
+        // This predicate WILL match TestClass
+        AnnotationPredicate.annotationPredicate()
+                .match(TestQualifier.class)
+                .build();
+        
         // This predicate WILL match TestClass, because TestClass' TestQualifier has "value = testValue"
         AnnotationPredicate.annotationPredicate()
-                .like(TestQualifier.class).with("value", "testValue")
+                .match(TestQualifier.class)
+                .where(qualifier -> qualifier.value().equals("testValue"))
                 .build();
 
         // This predicate WILL NOT match TestClass, because TestClass' TestQualifier has "value = testValue"
         AnnotationPredicate.annotationPredicate()
-                .like(TestQualifier.class).with("value", 1)
+                .match(TestQualifier.class)
+                .where(qualifier -> qualifier.value().equals(1))
                 .build();
 
-        // This predicate WILL NOT match TestClass, because TestClass' TestQualifier also has "number" property
+        // This predicate WILL match TestClass, because TestClass' TestQualifier has "number = 100"
         AnnotationPredicate.annotationPredicate()
-                .exactly(TestQualifier.class).with("value", "testValue")
+                .match(TestQualifier.class)
+                .where(qualifier -> qualifier.number() == 100L)
                 .build();
 
         // This predicate WILL match TestClass, because all TestClass' TestQualifier properties match
         AnnotationPredicate.annotationPredicate()
-                .exactly(TestQualifier.class).with("value", "testValue").with("number", 100L)
+                .match(TestQualifier.class)
+                .where(qualifier -> qualifier.value().equals("testValue") && qualifier.number() == 100L)
                 .build();
     }
 }
